@@ -1,17 +1,17 @@
 # AGENTS.md
 
-QuakeAPI: Express API that reads a Quake server log (`games.log`) and returns each match as JSON (kills, players, totals). Example routes: `GET /api/v1/games` and `GET /api/v1/games/:id`.
+QuakeAPI: Express API that reads a Quake server log (`games.log`) and returns each match as JSON (kills, players, totals). Example routes: `GET /api/v1/games` and `GET /api/v1/games/:game`.
 
 ## Stack
 
 - Node.js, Express, morgan (request logs)
 - Tests: mocha, should, supertest
-- Package manager: pnpm (`pnpm-lock.yaml`); README also documents npm
+- Package manager: pnpm (`pnpm-lock.yaml`)
 
 ## Commands
 
 ```bash
-pnpm install            # or npm install
+pnpm install
 node app.js             # start the API (PORT defaults to 4500)
 pnpm test               # mocha ./test/index.js ./test/cache.js
 ```
@@ -47,6 +47,6 @@ pnpm test               # mocha ./test/index.js ./test/cache.js
 
 ## Gotchas
 
-- The log path is `./games.log`, relative to the directory where the process starts. Run `node app.js` from the repo root.
+- The log path is `games.log` at the project root, resolved from `service/logParserService.js`; the process can start from any directory.
 - Env vars (names only): `PORT`, `URL`, `VERSION`. Defaults are in `README.md`.
-- `pnpm-lock.yaml` is the tracked lockfile. README also shows `npm install`, which creates `package-lock.json`; do not commit it.
+- `pnpm-lock.yaml` is the tracked lockfile. Install with pnpm; do not commit `package-lock.json`.

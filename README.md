@@ -41,31 +41,30 @@ flowchart LR
     A --> Q[controller/quakeController.js]
     Q --> S[service/quakeService.js]
     S --> P[service/logParserService.js]
+    P -->|mtime + tamanho| M[(cache em memória)]
     P --> R[service/logReaderService.js]
     R --> L[(games.log)]
 ```
 
 - `logReaderService` lê o `games.log` e separa em linhas.
-- `logParserService` abre uma partida a cada `InitGame`, registra jogadores em `ClientUserinfoChanged` e conta cada linha `killed`.
+- `logParserService` abre uma partida a cada `InitGame`, registra jogadores em `ClientUserinfoChanged` e conta cada linha `Kill:`.
+- `logParserService` mantém o resultado do parse em cache por processo, usando `mtime` e tamanho do `games.log` como chave; o arquivo só é relido e reinterpretado quando muda.
 - `quakeService` expõe a lista completa e a busca por partida (404 quando não existe).
-- O arquivo é relido e interpretado a cada requisição.
 
 ## ⚙️ Requisitos
 
 Antes de começar, certifique-se de ter as seguintes ferramentas instaladas:
 - [Node.js](https://nodejs.org/en/) (versão LTS)
-- [pnpm](https://pnpm.io/) 10 (o repositório usa `pnpm-lock.yaml`; `npm` também funciona)
+- [pnpm](https://pnpm.io/) 10 (o repositório usa `pnpm-lock.yaml` e os overrides de segurança em `pnpm.overrides`, aplicados pelo pnpm)
 
 ## 🚀 Instalação
 
 1. Clone este repositório para a sua máquina.
 2. Acesse a pasta do projeto via terminal.
-3. Instale as dependências executando um dos comandos abaixo:
+3. Instale as dependências com pnpm:
 
 ```bash
 pnpm install
-# ou
-npm install
 ```
 
 ## 🌐 Como usar (API)
@@ -122,16 +121,16 @@ Regras de contagem: cada linha `killed` soma em `total_kills`; morte causada por
 | `PORT` | Porta HTTP da API | não / `4500` | `8080` |
 | `VERSION` | Número usado no prefixo da rota (`/api/v<VERSION>`) | não / `1` | `2` |
 
-O arquivo lido é sempre `./games.log`, relativo ao diretório de onde o processo é iniciado.
+O arquivo lido é sempre `games.log` na raiz do projeto. O caminho é resolvido a partir de `service/logParserService.js`, então o processo pode ser iniciado de qualquer diretório; não há variável de ambiente para alterá-lo.
 
 ## 🧪 Testes
 
-O projeto utiliza o **Mocha** para a execução de testes unitários.
+O projeto utiliza o **Mocha** para a execução dos testes automatizados.
 
 O Mocha vem nas `devDependencies`; depois de instalar, rode:
 
 ```bash
-pnpm test   # ou npm test
+pnpm test
 ```
 
 O `app.js` só chama `listen` quando é o entrypoint, então a suíte (supertest) termina sozinha.
@@ -139,8 +138,9 @@ O `app.js` só chama `listen` quando é o entrypoint, então a suíte (supertest
 ## ⚠️ Limitações conhecidas
 
 - Eventos que aparecem antes do primeiro `InitGame` (log truncado ou rotacionado) são ignorados.
-- O parsing relê o `games.log` inteiro a cada requisição, sem cache nem paginação.
-- Só os eventos `InitGame`, `ClientUserinfoChanged` e `killed` são interpretados; os demais eventos do log são ignorados.
+- Não há paginação: `GET /api/v1/games` sempre devolve todas as partidas do log.
+- O cache do log é local ao processo e invalidado por `mtime` + tamanho do arquivo; cada instância mantém o seu próprio cache.
+- Só os eventos `InitGame`, `ClientUserinfoChanged` e `Kill` são interpretados; os demais eventos do log são ignorados.
 - O CORS libera qualquer origem (`*`) apenas para `GET`.
 
 ## 📄 Licença
