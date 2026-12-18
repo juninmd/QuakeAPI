@@ -66,6 +66,18 @@ describe("--= Http =--", () => {
                 res.headers.should.have.property('access-control-allow-origin').equal('*');
             });
     });
+
+    it("URI malformada responde 400 em JSON, sem stack trace nem caminho interno", () => {
+        return supertest(app)
+            .get(`/api/v${webconfig.version}/games/%E0%A4%A`)
+            .expect('Content-Type', /application\/json/)
+            .expect(400)
+            .then(res => {
+                res.body.should.have.property('statusCode').equal(400);
+                res.body.should.have.property('erro');
+                res.text.should.not.match(/URIError|at |games\.log/);
+            });
+    });
 });
 
 describe("--= Erros =--", () => {
